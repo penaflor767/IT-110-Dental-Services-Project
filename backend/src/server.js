@@ -7,7 +7,7 @@ const helmet = require("helmet");
 const morgan = require("morgan");
 const prisma = require("./config/prisma");
 const authRoutes = require("./modules/auth/auth.routes");
-
+const servicesRoutes = require("./modules/services/services.routes");
 
 const app = express();
 
@@ -16,6 +16,7 @@ app.use(cors());
 app.use(express.json());
 app.use(morgan("dev"));
 app.use("/api/auth", authRoutes);
+app.use("/api/services", servicesRoutes);
 
 
 app.get("/", (req, res) => {
