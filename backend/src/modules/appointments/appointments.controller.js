@@ -305,6 +305,39 @@ async function getAppointmentHistory(req, res) {
 }
 
 // ==========================================
+// PUBLIC APPOINTMENT TRACKING
+// ==========================================
+
+async function findAppointmentByReferenceAndEmail(req, res) {
+  try {
+    const { reference, email } = req.query;
+
+    const appointment =
+      await appointmentsService.findAppointmentByReferenceAndEmail(
+        reference,
+        email
+      );
+
+    if (!appointment) {
+      return res.status(404).json({
+        message: "No booking found. Check your reference number and email.",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Appointment retrieved successfully.",
+      data: appointment,
+    });
+  } catch (error) {
+    console.error("Find appointment error:", error);
+
+    return res.status(500).json({
+      message: "Failed to retrieve appointment.",
+    });
+  }
+}
+
+// ==========================================
 // EXPORTS
 // ==========================================
 module.exports = {
@@ -315,4 +348,5 @@ module.exports = {
   updateAppointmentStatus,
   getAppointmentHistory,
   getAppointmentChangeHistory,
+  findAppointmentByReferenceAndEmail,
 };

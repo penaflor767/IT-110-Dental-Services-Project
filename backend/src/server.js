@@ -12,6 +12,7 @@ const servicesRoutes = require("./modules/services/services.routes");
 const usersRoutes = require("./modules/users/users.routes");
 const appointmentsRoutes = require("./modules/appointments/appointments.routes");
 const dashboardRoutes = require("./modules/dashboard/dashboard.routes");
+const feedbackRoutes = require("./modules/feedback/feedback.routes");
 
 const app = express();
 
@@ -25,6 +26,7 @@ app.use("/api/services", servicesRoutes);
 app.use("/api/users", usersRoutes);
 app.use("/api/appointments", appointmentsRoutes);
 app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/feedback", feedbackRoutes);
 
 app.get("/", (req, res) => {
   res.status(200).json({

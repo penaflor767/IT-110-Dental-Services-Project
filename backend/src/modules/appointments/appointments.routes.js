@@ -11,6 +11,11 @@ const authorizeRoles = require("../../middleware/roleMiddleware");
 // ==========================================
 
 // Patients can submit appointment bookings
+// Patients can track appointments using their booking reference and email
+router.get(
+  "/track",
+  appointmentsController.findAppointmentByReferenceAndEmail
+);
 router.post(
   "/",
   appointmentsController.createAppointment
@@ -36,12 +41,20 @@ router.get(
   appointmentsController.getAppointmentById
 );
 
-// Update appointment status
+// Update appointment details / reschedule
 router.patch(
   "/:id",
   authenticateToken,
   authorizeRoles("admin", "staff"),
   appointmentsController.updateAppointment
+);
+
+// Update appointment status
+router.patch(
+  "/:id/status",
+  authenticateToken,
+  authorizeRoles("admin", "staff"),
+  appointmentsController.updateAppointmentStatus
 );
 // Retrieve appointment status history
 router.get(

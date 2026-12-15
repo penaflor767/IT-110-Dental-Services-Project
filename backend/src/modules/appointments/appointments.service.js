@@ -213,6 +213,37 @@ async function getAppointmentById(id) {
 }
 
 // ==========================================
+// PUBLIC APPOINTMENT TRACKING
+// ==========================================
+
+async function findAppointmentByReferenceAndEmail(reference, email) {
+  if (
+    typeof reference !== "string" ||
+    !reference.trim() ||
+    typeof email !== "string" ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+  ) {
+    return null;
+  }
+
+  return await prisma.appointment.findFirst({
+    where: {
+      bookingReference: reference.trim().toUpperCase(),
+      email: email.trim().toLowerCase(),
+    },
+    include: {
+      appointmentServices: {
+        include: {
+          service: true,
+        },
+      },
+      payments: true,
+      feedback: true,
+    },
+  });
+}
+
+// ==========================================
 // CREATE APPOINTMENT
 // ==========================================
 
@@ -813,4 +844,5 @@ module.exports = {
   updateAppointmentStatus,
   getAppointmentHistory,
   getAppointmentChangeHistory,
+  findAppointmentByReferenceAndEmail,
 };
