@@ -9,6 +9,7 @@ const prisma = require("./config/prisma");
 const authRoutes = require("./modules/auth/auth.routes");
 const servicesRoutes = require("./modules/services/services.routes");
 const usersRoutes = require("./modules/users/users.routes");
+const appointmentsRoutes = require("./modules/appointments/appointments.routes");
 
 const app = express();
 
@@ -19,7 +20,7 @@ app.use(morgan("dev"));
 app.use("/api/auth", authRoutes);
 app.use("/api/services", servicesRoutes);
 app.use("/api/users", usersRoutes);
-
+app.use("/api/appointments", appointmentsRoutes);
 
 
 app.get("/", (req, res) => {
