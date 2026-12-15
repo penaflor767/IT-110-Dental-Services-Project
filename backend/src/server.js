@@ -6,10 +6,12 @@ const cors = require("cors");
 const helmet = require("helmet");
 const morgan = require("morgan");
 const prisma = require("./config/prisma");
+
 const authRoutes = require("./modules/auth/auth.routes");
 const servicesRoutes = require("./modules/services/services.routes");
 const usersRoutes = require("./modules/users/users.routes");
 const appointmentsRoutes = require("./modules/appointments/appointments.routes");
+const dashboardRoutes = require("./modules/dashboard/dashboard.routes");
 
 const app = express();
 
@@ -17,11 +19,12 @@ app.use(helmet());
 app.use(cors());
 app.use(express.json());
 app.use(morgan("dev"));
+
 app.use("/api/auth", authRoutes);
 app.use("/api/services", servicesRoutes);
 app.use("/api/users", usersRoutes);
 app.use("/api/appointments", appointmentsRoutes);
-
+app.use("/api/dashboard", dashboardRoutes);
 
 app.get("/", (req, res) => {
   res.status(200).json({
@@ -46,10 +49,19 @@ app.get("/api/health", async (req, res) => {
   }
 });
 
+
 const PORT = process.env.PORT || 5000;
 
-const server = app.listen(PORT, () => {
+const server = app.listen(PORT);
+
+server.on("listening", () => {
   console.log(`Dental Services API running on port ${PORT}`);
+  console.log("Server address:", server.address());
+  console.log("Server listening:", server.listening);
+});
+
+server.on("error", (error) => {
+  console.error("SERVER ERROR:", error);
 });
 
 async function shutdown() {
