@@ -200,15 +200,18 @@ async function getAppointmentById(id) {
   return await prisma.appointment.findUnique({
     where: { id },
     include: {
-      appointmentServices: {
-        include: {
-          service: true,
-        },
-      },
-      logs: {
-        orderBy: { id: "desc" },
-      },
+  appointmentServices: {
+    include: {
+      service: true,
     },
+  },
+  logs: {
+    orderBy: { id: "desc" },
+  },
+  payments: {
+    orderBy: { id: "desc" },
+  },
+},
   });
 }
 
