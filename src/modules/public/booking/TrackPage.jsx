@@ -1,7 +1,7 @@
 // Patient appointment lookup and feedback screen.
 // A reference plus matching email identifies the booking; users can then cancel or submit a rating.
 import { useState } from "react";
-import { addFeedback, changeStatus, findAppointment } from "../../../services/api";
+import { addFeedback, cancelAppointment, findAppointment } from "../../../services/api";
 import AppointmentSummary from "../../../components/AppointmentSummary";
 import Stars from "../../../components/Stars";
 import { ui } from "../../../components/ui";
@@ -13,26 +13,52 @@ export default function TrackPage() {
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState({ rating: 5, comment: "" });
 
-  const reload = () => findAppointment(lookup.reference, lookup.email).then(setAppt);
+  const reload = async () => {
+    try {
+      setAppt(await findAppointment(lookup.reference, lookup.email));
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  };
 
   const search = async (e) => {
     e.preventDefault();
     setError("");
-    const found = await findAppointment(lookup.reference, lookup.email);
-    setAppt(found);
-    if (!found) setError("No booking found. Check your reference number and email.");
+    try {
+      const found = await findAppointment(lookup.reference, lookup.email);
+      setAppt(found);
+      if (!found) setError("No booking found. Check your reference number and email.");
+    } catch (requestError) {
+      setAppt(null);
+      setError(requestError.message);
+    }
   };
 
   const cancel = async () => {
     if (!window.confirm("Cancel this appointment?")) return;
-    await changeStatus(appt.id, "cancelled", null, "Cancelled by patient");
-    reload();
+    setError("");
+    try {
+      await cancelAppointment(appt.booking_reference, lookup.email);
+      await reload();
+    } catch (requestError) {
+      setError(requestError.message);
+    }
   };
 
   const sendFeedback = async (e) => {
     e.preventDefault();
-    await addFeedback(appt.id, feedback.rating, feedback.comment);
-    reload();
+    setError("");
+    try {
+      await addFeedback(
+        appt.booking_reference,
+        lookup.email,
+        feedback.rating,
+        feedback.comment
+      );
+      await reload();
+    } catch (requestError) {
+      setError(requestError.message);
+    }
   };
 
   const canCancel = ["pending", "confirmed"].includes(appt?.status);
@@ -51,7 +77,6 @@ export default function TrackPage() {
           <input required type="email" className={ui.input} value={lookup.email} onChange={(e) => setLookup({ ...lookup, email: e.target.value })} />
         </div>
         <button className={ui.btn}>Search</button>
-        <p className="text-xs text-slate-400">Demo: DNT-DEMO02 / juan@example.com</p>
       </form>
 
       {error && <p className={ui.error}>{error}</p>}

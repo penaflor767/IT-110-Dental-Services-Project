@@ -1,22 +1,38 @@
-// Staff-account operations.
-// Login checks saved credentials, while the user list and toggle function manage account access.
-// Table: USERS
-import { load, save } from "./db";
+import { apiRequest, setAccessToken } from "./apiClient";
+import { normalizeUser } from "./normalizers";
 
 export async function login(email, password) {
-  const u = load().users.find((x) => x.email === email.trim().toLowerCase() && x.password === password);
-  if (!u) throw new Error("Wrong email or password.");
-  if (u.status !== "active") throw new Error("This account is disabled.");
-  return { id: u.id, full_name: u.full_name, role: u.role };
+  const response = await apiRequest("/auth/login", {
+    method: "POST",
+    auth: false,
+    body: { email: email.trim().toLowerCase(), password },
+  });
+  setAccessToken(response.token);
+  return normalizeUser(response.user);
 }
 
 export async function getUsers() {
-  return load().users.map(({ password, ...u }) => u);
+  const response = await apiRequest("/users");
+  return response.data.map(normalizeUser);
 }
 
-export async function toggleUser(id) {
-  const db = load();
-  const u = db.users.find((x) => x.id === id);
-  u.status = u.status === "active" ? "inactive" : "active";
-  save(db);
+export async function toggleUser(id, currentStatus) {
+  const response = await apiRequest(`/users/${id}/status`, {
+    method: "PATCH",
+    body: { status: currentStatus === "active" ? "inactive" : "active" },
+  });
+  return normalizeUser(response.data);
+}
+
+export async function createUser(user) {
+  const response = await apiRequest("/users", {
+    method: "POST",
+    body: {
+      fullName: user.full_name,
+      email: user.email,
+      password: user.password,
+      role: user.role,
+    },
+  });
+  return normalizeUser(response.data);
 }

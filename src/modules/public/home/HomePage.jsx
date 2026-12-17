@@ -15,7 +15,13 @@ const steps = [
 
 export default function HomePage() {
   const [services, setServices] = useState([]);
-  useEffect(() => { getServices({ activeOnly: true }).then((s) => setServices(s.slice(0, 3))); }, []);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    getServices({ activeOnly: true })
+      .then((items) => setServices(items.slice(0, 3)))
+      .catch((requestError) => setError(requestError.message));
+  }, []);
 
   return (
     <div className="space-y-12">
@@ -45,6 +51,7 @@ export default function HomePage() {
           <h2 className="text-xl font-bold text-slate-800">Popular services</h2>
           <Link to="/services" className="text-sm font-medium text-teal-700">View all →</Link>
         </div>
+        {error && <p className="mb-3 text-sm text-red-700">{error}</p>}
         <div className="grid gap-4 sm:grid-cols-3">
           {services.map((s) => (
             <div key={s.id} className="rounded-xl border border-slate-200 bg-white p-5">

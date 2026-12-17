@@ -8,11 +8,17 @@ import { ui } from "../../../components/ui";
 
 export default function ServicesPage() {
   const [services, setServices] = useState([]);
-  useEffect(() => { getServices({ activeOnly: true }).then(setServices); }, []);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    getServices({ activeOnly: true })
+      .then(setServices)
+      .catch((requestError) => setError(requestError.message));
+  }, []);
 
   return (
     <div>
       <h1 className={ui.h1}>Our Services</h1>
+      {error && <p className={ui.error}>{error}</p>}
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {services.map((s) => (
           <div key={s.id} className={`${ui.card} flex items-center justify-between`}>

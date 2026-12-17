@@ -10,22 +10,40 @@ const empty = { name: "", price: "", duration_minutes: 30, is_active: true };
 export default function ServicesAdminPage() {
   const [services, setServices] = useState([]);
   const [form, setForm] = useState(empty);
+  const [error, setError] = useState("");
 
-  const reload = () => getServices().then(setServices);
+  const reload = () =>
+    getServices()
+      .then(setServices)
+      .catch((requestError) => setError(requestError.message));
   useEffect(() => { reload(); }, []);
 
   const submit = async (e) => {
     e.preventDefault();
-    await saveService(form);
-    setForm(empty);
-    reload();
+    setError("");
+    try {
+      await saveService(form);
+      setForm(empty);
+      await reload();
+    } catch (requestError) {
+      setError(requestError.message);
+    }
   };
 
-  const toggle = async (s) => { await saveService({ ...s, is_active: !s.is_active }); reload(); };
+  const toggle = async (service) => {
+    setError("");
+    try {
+      await saveService({ ...service, is_active: !service.is_active });
+      await reload();
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  };
 
   return (
     <div className="space-y-6">
       <h1 className={ui.h1}>Services</h1>
+      {error && <p className={ui.error}>{error}</p>}
 
       <form onSubmit={submit} className={`${ui.card} grid items-end gap-3 sm:grid-cols-5`}>
         <div className="sm:col-span-2">

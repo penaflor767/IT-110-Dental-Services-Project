@@ -1,6 +1,6 @@
-# Jumawan Dental Clinic – Frontend Documentation
+# Jumawan Dental Clinic
 
-A responsive React frontend for patient dental appointment booking and clinic staff administration.
+A React frontend and Express/Prisma backend for patient booking and clinic administration.
 
 ## Table of contents
 
@@ -9,7 +9,7 @@ A responsive React frontend for patient dental appointment booking and clinic st
 - [Features](#features)
 - [Quick start](#quick-start)
 - [Application routes](#application-routes)
-- [Demo accounts](#demo-accounts)
+- [Initial administrator](#initial-administrator)
 - [Project structure](#project-structure)
 - [Architecture](#architecture)
 - [Data storage](#data-storage)
@@ -25,7 +25,7 @@ The application has two areas:
 - **Public patient area:** view clinic information and services, create appointments, track bookings, cancel eligible appointments, and submit feedback.
 - **Admin/staff area:** review the dashboard, manage appointments and payments, update appointment statuses, manage service options, and manage staff accounts.
 
-This repository is currently a frontend-only demonstration. It does not connect to an external API or database. [The service layer](./src/services) stores seed and runtime records in the browser with `localStorage`.
+The frontend communicates with the API in [`backend/`](./backend). PostgreSQL stores clinic records; the browser stores only the signed-in user summary and JWT.
 
 ## Framework and technology stack
 
@@ -37,11 +37,11 @@ This repository is currently a frontend-only demonstration. It does not connect 
 | Build tool | Vite 8 |
 | React integration | `@vitejs/plugin-react` |
 | Styling | Tailwind CSS 4 with `@tailwindcss/vite` |
+| API | Express 5 |
+| Database access | Prisma 7 and PostgreSQL |
+| Authentication | JWT and bcrypt |
 | State management | React Context and component state |
-| Data persistence | Browser `localStorage` |
-| Language | JavaScript ES modules (JSX) |
-
-There is no backend framework, HTTP database client, authentication service, test framework, or lint script configured in this project.
+| Language | JavaScript (CommonJS backend, ES modules/JSX frontend) |
 
 ## Features
 
@@ -69,7 +69,7 @@ There is no backend framework, HTTP database client, authentication service, tes
 - Allowed status transitions and status history
 - Cash, GCash, and card payment recording
 - Dental service create, edit, activate, and deactivate operations
-- Staff account activation and deactivation
+- Staff/admin account creation, activation, and deactivation
 
 ## Quick start
 
@@ -77,22 +77,40 @@ Requirements:
 
 - A current Node.js LTS release
 - npm
+- PostgreSQL
+
+Configure and start the backend in one terminal:
 
 ```bash
-cd dental-booking
-npm install
+cd backend
+```
+
+Copy `.env.example` to `.env` (`Copy-Item .env.example .env` in PowerShell), then set `DATABASE_URL`, `JWT_SECRET`, and the bootstrap administrator values. Use a unique random JWT secret and a strong administrator password.
+
+```bash
+npm ci
+npm run db:generate
+npm run db:migrate
+npm run db:seed
+npm run dev
+```
+
+Start the frontend in a second terminal:
+
+```bash
+npm ci
 npm run dev
 ```
 
 Open the local URL printed by Vite, normally `http://localhost:5173`.
+Vite proxies `/api` requests to the backend at `http://localhost:5000`.
 
 ```bash
 npm run build     # create the production bundle in dist/
 npm run preview   # preview the production bundle locally
 ```
 
-To reset demonstration data, remove `dental_db_v1` and `dental_user` from browser `localStorage`, or use the browser developer tools to clear site storage.
-If an older saved database contains outdated demo login credentials, the app refreshes the seeded accounts' email and password on load while preserving their active/inactive status.
+For production, set `VITE_API_BASE_URL` to the public API base URL and configure the backend `CORS_ORIGIN` to the deployed frontend origin.
 
 ## Application routes
 
@@ -126,24 +144,17 @@ The booking form accepts an optional preselected service query parameter, for ex
 
 [ProtectedRoute](./src/components/ProtectedRoute.jsx) redirects unauthenticated users to `/admin/login`. If an authenticated user lacks a required role, the route redirects to `/admin`.
 
-## Demo accounts
+## Initial administrator
 
-| Role | Email | Password |
-|---|---|---|
-| Admin | `admin@jumawandental.com` | `admin123` |
-| Staff | `staff@jumawandental.com` | `staff123` |
-
-Demo patient booking:
-
-- Reference: `DNT-DEMO02`
-- Email: `juan@example.com`
-
-These accounts are demonstration records stored in seed data. They are not suitable for production security.
+`npm run db:seed` creates the initial administrator using `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_EMAIL`, and `BOOTSTRAP_ADMIN_PASSWORD` from `backend/.env`, and adds the default service catalog. It does not overwrite an existing administrator password. Use the Users page to create staff accounts.
 
 ## Project structure
 
 ```text
 dental-booking/
+├── backend/
+│   ├── prisma/
+│   └── src/
 ├── docs/
 │   ├── Dental_appointment_erd.drawio
 │   └── PROJECT_DOCUMENTATION.md
@@ -193,15 +204,13 @@ dental-booking/
 
 ### Authentication
 
-`AuthContext` keeps the current staff account in React state and mirrors a non-sensitive account summary in `dental_user` local storage.
+`AuthContext` keeps the current staff account in React state and stores the account summary and JWT in browser storage. The API verifies authorization server-side; frontend route guards are only a navigation convenience.
 
-The login implementation validates seed or saved user records through [usersApi.js](./src/services/usersApi.js). Protected routes then authorize navigation based on the returned role.
-
-This is demonstration authentication. Credentials, password checks, route guards, and role checks are client-side and must not be treated as security boundaries.
+Login uses the backend auth endpoint. Password hashing, token verification, and role checks run on the server.
 
 ### State and rendering
 
-Pages use React `useState` and `useEffect` to load records asynchronously from the local service API. There is no Redux or separate remote state library.
+Pages use React `useState` and `useEffect` to load records asynchronously from the API.
 
 Shared UI styles are centralized in [ui.js](./src/components/ui.js), and reusable components include:
 
@@ -213,9 +222,9 @@ Shared UI styles are centralized in [ui.js](./src/components/ui.js), and reusabl
 
 ### Service API
 
-[api.js](./src/services/api.js) is the public service barrel. Pages import operations such as `getAppointments`, `createAppointment`, and `saveService` from this file.
+[api.js](./src/services/api.js) is the public service barrel. It exports HTTP clients for appointments, services, payments, feedback, users, and dashboard data. [apiClient.js](./src/services/apiClient.js) applies the API base URL, JWT, and error handling; [normalizers.js](./src/services/normalizers.js) maps backend responses to the frontend's existing field shapes.
 
-Each table-specific module describes its equivalent ERD operation:
+Each module corresponds to a backend API area:
 
 - `appointmentsApi.js`
 - `servicesApi.js`
@@ -224,15 +233,13 @@ Each table-specific module describes its equivalent ERD operation:
 - `usersApi.js`
 - `dashboardApi.js`
 
-This structure is designed so a real backend can be added later by replacing local service implementations or adding HTTP calls while preserving page imports.
+The backend exposes these endpoints under `/api`; protected endpoints require a bearer token and role authorization.
 
 ## Data storage
 
-The browser database is initialized from [seed.js](./src/data/seed.js) and saved as JSON under the `dental_db_v1` local storage key.
+PostgreSQL is the source of truth. Prisma schema and migrations live under [`backend/prisma/`](./backend/prisma). The browser keeps only the authentication token and a non-sensitive user summary.
 
-The staff session summary uses `dental_user`.
-
-The modeled records include:
+The database records include:
 
 | Record | Key fields |
 |---|---|
@@ -278,7 +285,7 @@ Appointment status transitions:
 
 ## Configuration
 
-Clinic name, address, phone numbers, opening hours, slot duration, maps URL, and allowed statuses are defined in [constants.js](./src/utils/constants.js).
+Clinic name, address, phone numbers, opening hours, slot duration, maps URL, and frontend status labels are defined in [constants.js](./src/utils/constants.js). Backend availability and status transitions are validated by the API.
 
 Clinic photos and captions are defined in [gallery.js](./src/data/gallery.js). Images are stored in [src/assets/images](./src/assets/images).
 
@@ -304,16 +311,15 @@ Example Vite preview:
 npm run preview
 ```
 
-Before public deployment, replace demonstration authentication and `localStorage` persistence with a real backend and secure session mechanism.
+Set `VITE_API_BASE_URL` and `CORS_ORIGIN` for the deployment. Ensure PostgreSQL backups and secrets are managed outside source control.
 
 ## Development notes
 
 - No ESLint or test scripts are currently defined.
 - Run `npm run build` to verify that source modules compile and the production bundle is created.
-- Clear `dental_db_v1` when testing seed-data changes.
-- Clear `dental_user` when testing authentication changes.
-- Appointment records and staff sessions are browser-local and are not synchronized across devices.
-- Passwords in seed data are plain-text demonstration values and must be removed before production use.
+- Configure and migrate the backend database before starting the API.
+- The seed command is idempotent and only creates missing initial records.
+- Backend environment files are ignored by Git; do not commit real credentials.
 
 ## Complete documentation
 

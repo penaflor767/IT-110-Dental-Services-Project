@@ -53,10 +53,11 @@ payments, and patient feedback.
 | Services (admin) | `/admin/services` | SERVICES |
 | Users (admin) | `/admin/users` | USERS |
 
-## 6. Moving to a real backend later
-All data access is in `src/services/` (one file per ERD table, re-exported by `api.js`). Replace each function body with a `fetch()` call
-to your API (same function names and return shapes) and delete `db.js` / `seed.js`.
-Passwords are plain text in the demo only. Hash them (bcrypt/argon2) on the server.
+## 6. Backend integration
+
+The frontend service modules call the Express API and normalize responses for the page components. PostgreSQL is the source of truth; staff passwords are hashed with bcrypt and protected API requests use JWT bearer tokens.
+
+For local setup, follow the backend and frontend instructions in the repository [README](../README.md).
 
 ## 7. About & Contact
 - **About** shows the clinic story, three highlights, and the photos in organized sections

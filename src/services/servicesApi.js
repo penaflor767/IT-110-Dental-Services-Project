@@ -1,17 +1,40 @@
-// Dental-service catalog operations.
-// It supports active-only lists and creates or updates clinic services.
-// Table: SERVICES
-import { load, save, nextId } from "./db";
+import { apiRequest } from "./apiClient";
+import { normalizeService } from "./normalizers";
 
 export async function getServices({ activeOnly = false } = {}) {
-  const { services } = load();
-  return activeOnly ? services.filter((s) => s.is_active) : services;
+  const path = activeOnly ? "/services" : "/services/manage";
+  const response = await apiRequest(path);
+  return response.data.map(normalizeService);
 }
 
 export async function saveService(service) {
-  const db = load();
-  const data = { ...service, price: Number(service.price), duration_minutes: Number(service.duration_minutes) };
-  if (data.id) db.services = db.services.map((s) => (s.id === data.id ? data : s));
-  else db.services.push({ ...data, id: nextId(db.services) });
-  save(db);
+  const data = {
+    name: service.name,
+    price: Number(service.price),
+    durationMinutes: Number(service.duration_minutes),
+  };
+  const response = service.id
+    ? await apiRequest(`/services/${service.id}`, {
+        method: "PUT",
+        body: data,
+      })
+    : await apiRequest("/services", {
+        method: "POST",
+        body: data,
+      });
+
+  let savedService = response.data;
+  if (
+    service.id &&
+    typeof service.is_active === "boolean" &&
+    savedService.isActive !== service.is_active
+  ) {
+    const statusResponse = await apiRequest(`/services/${service.id}/status`, {
+      method: "PATCH",
+      body: { isActive: service.is_active },
+    });
+    savedService = statusResponse.data;
+  }
+
+  return normalizeService(savedService);
 }

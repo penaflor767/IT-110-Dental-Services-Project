@@ -23,11 +23,17 @@ export default function AppointmentDetailPage() {
   const [scheduleError, setScheduleError] = useState("");
   const [savingSchedule, setSavingSchedule] = useState(false);
 
-  const reload = () => getAppointment(id).then((a) => {
-    setAppt(a);
-    setPay((p) => ({ ...p, amount: a.service_price_at_booking }));
-    setSchedule({ date: a.appointment_date, startTime: a.start_time });
-  });
+  const reload = async () => {
+    setError("");
+    try {
+      const appointment = await getAppointment(id);
+      setAppt(appointment);
+      setPay((current) => ({ ...current, amount: appointment.service_price_at_booking }));
+      setSchedule({ date: appointment.appointment_date, startTime: appointment.start_time });
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  };
   useEffect(() => { reload(); }, [id]);
   useEffect(() => {
     if (!appt || !schedule.date || !["pending", "confirmed"].includes(appt.status)) {
@@ -39,7 +45,7 @@ export default function AppointmentDetailPage() {
       .catch((err) => setScheduleError(err.message));
   }, [schedule.date, appt?.id, appt?.service_ids, appt?.service_id, appt?.status]);
 
-  if (!appt) return <p>Loading…</p>;
+  if (!appt) return error ? <p className={ui.error}>{error}</p> : <p>Loading…</p>;
 
   const move = async (status) => {
     setError("");
@@ -52,8 +58,13 @@ export default function AppointmentDetailPage() {
 
   const submitPayment = async (e) => {
     e.preventDefault();
-    await recordPayment(appt.id, pay, user.id);
-    reload();
+    setError("");
+    try {
+      await recordPayment(appt.id, pay, user.id);
+      await reload();
+    } catch (requestError) {
+      setError(requestError.message);
+    }
   };
 
   const submitReschedule = async (e) => {
@@ -77,6 +88,7 @@ export default function AppointmentDetailPage() {
     <div className="space-y-4">
       <Link to="/admin/appointments" className="text-sm text-teal-700">← Back to appointments</Link>
       <h1 className={ui.h1}>Appointment {appt.booking_reference}</h1>
+      {error && <p className={ui.error}>{error}</p>}
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Left column: details + status actions */}
@@ -94,7 +106,6 @@ export default function AppointmentDetailPage() {
                   </button>
                 ))}
               </div>
-              {error && <p className={ui.error}>{error}</p>}
             </div>
           )}
 

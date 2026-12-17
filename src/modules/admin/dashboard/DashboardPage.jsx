@@ -2,22 +2,26 @@
 // It summarizes current appointments and clinic totals, with links for quick navigation.
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getAppointments, getStats } from "../../../services/api";
+import { getStats, getUpcomingAppointments } from "../../../services/api";
 import StatusBadge from "../../../components/StatusBadge";
 import { ui } from "../../../components/ui";
-import { peso, prettyDate, prettyTime, todayStr } from "../../../utils/format";
+import { peso, prettyDate, prettyTime } from "../../../utils/format";
 
 export default function DashboardPage() {
   const [stats, setStats] = useState(null);
   const [upcoming, setUpcoming] = useState([]);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    getStats().then(setStats);
-    getAppointments().then((all) =>
-      setUpcoming(all.filter((a) => a.appointment_date >= todayStr() && ["pending", "confirmed"].includes(a.status)).reverse().slice(0, 6))
-    );
+    Promise.all([getStats(), getUpcomingAppointments()])
+      .then(([dashboardStats, appointments]) => {
+        setStats(dashboardStats);
+        setUpcoming(appointments);
+      })
+      .catch((requestError) => setError(requestError.message));
   }, []);
 
+  if (error) return <p className={ui.error}>{error}</p>;
   if (!stats) return null;
   const cards = [
     ["Today's appointments", stats.today],

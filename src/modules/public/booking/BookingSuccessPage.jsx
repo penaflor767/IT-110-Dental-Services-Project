@@ -10,15 +10,44 @@ export default function BookingSuccessPage() {
   const { reference } = useParams();
   const { state } = useLocation();
   const [appt, setAppt] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(Boolean(state?.email));
 
   useEffect(() => {
-    if (state?.email) findAppointment(reference, state.email).then(setAppt);
+    let active = true;
+    setLoading(Boolean(state?.email));
+
+    if (state?.email) {
+      findAppointment(reference, state.email)
+        .then((appointment) => {
+          if (active) setAppt(appointment);
+        })
+        .catch((requestError) => {
+          if (active) setError(requestError.message);
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    }
+
+    return () => {
+      active = false;
+    };
   }, [reference, state]);
 
   if (!state?.email || !appt) {
     return (
       <div className="text-center">
-        <p className="text-slate-600">Booking not found.</p>
+        <p className="text-slate-600">
+          {error ||
+            (loading
+              ? "Loading booking…"
+              : appt
+                ? ""
+                : state?.email
+                  ? "Booking not found."
+                  : "Booking details are not available.")}
+        </p>
         <Link to="/track" className="text-teal-700 underline">Look up a booking</Link>
       </div>
     );

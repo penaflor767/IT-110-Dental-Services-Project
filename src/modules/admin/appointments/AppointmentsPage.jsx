@@ -11,8 +11,13 @@ export default function AppointmentsPage() {
   const [all, setAll] = useState([]);
   const [status, setStatus] = useState("");
   const [search, setSearch] = useState("");
+  const [error, setError] = useState("");
 
-  useEffect(() => { getAppointments().then(setAll); }, []);
+  useEffect(() => {
+    getAppointments()
+      .then(setAll)
+      .catch((requestError) => setError(requestError.message));
+  }, []);
 
   const q = search.toLowerCase();
   const rows = all.filter(
@@ -22,6 +27,7 @@ export default function AppointmentsPage() {
   return (
     <div className="space-y-4">
       <h1 className={ui.h1}>Appointments</h1>
+      {error && <p className={ui.error}>{error}</p>}
       <div className="flex flex-wrap gap-3">
         <input placeholder="Search name or reference…" className={`${ui.input} max-w-xs`} value={search} onChange={(e) => setSearch(e.target.value)} />
         <select className={`${ui.input} max-w-[10rem]`} value={status} onChange={(e) => setStatus(e.target.value)}>

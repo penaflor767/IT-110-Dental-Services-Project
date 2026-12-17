@@ -8,11 +8,17 @@ import { ui } from "../../../components/ui";
 
 export default function FeedbackPage() {
   const [items, setItems] = useState([]);
-  useEffect(() => { getFeedback().then(setItems); }, []);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    getFeedback()
+      .then(setItems)
+      .catch((requestError) => setError(requestError.message));
+  }, []);
 
   return (
     <div className="space-y-4">
       <h1 className={ui.h1}>Patient Feedback</h1>
+      {error && <p className={ui.error}>{error}</p>}
       {items.length === 0 && <p className="text-sm text-slate-500">No feedback yet.</p>}
       <div className="grid gap-4 md:grid-cols-2">
         {items.map((f) => (

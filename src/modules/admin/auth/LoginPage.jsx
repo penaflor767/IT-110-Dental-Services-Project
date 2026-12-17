@@ -37,7 +37,7 @@ export default function LoginPage() {
         </div>
         {error && <p className={ui.error}>{error}</p>}
         <button className={`${ui.btn} w-full`}>Log in</button>
-        <p className="text-xs text-slate-400">Demo: admin@jumawandental.com / admin123<br />or staff@jumawandental.com / staff123</p>
+        <p className="text-xs text-slate-400">Use the administrator or staff credentials configured in the backend.</p>
         <Link to="/" className="block text-center text-sm text-teal-700">← Back to website</Link>
       </form>
     </div>

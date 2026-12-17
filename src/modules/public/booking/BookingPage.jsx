@@ -30,7 +30,11 @@ export default function BookingPage() {
   const totalDuration = selectedServices.reduce((total, service) => total + Number(service.duration_minutes), 0);
   const totalPrice = selectedServices.reduce((total, service) => total + Number(service.price), 0);
 
-  useEffect(() => { getServices({ activeOnly: true }).then(setServices); }, []);
+  useEffect(() => {
+    getServices({ activeOnly: true })
+      .then(setServices)
+      .catch((requestError) => setError(requestError.message));
+  }, []);
 
   useEffect(() => {
     let active = true;

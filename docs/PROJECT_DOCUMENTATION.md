@@ -1,10 +1,10 @@
-# Dental Booking Frontend – Project Documentation
+# Dental Booking – Project Documentation
 
 ## 1. Purpose
 
-This project provides the public booking experience and staff administration interface for Jumawan Dental Clinic.
+This project provides the public booking experience and staff administration interface for Jumawan Dental Clinic, backed by an Express API and PostgreSQL database.
 
-The implementation is a frontend prototype with a local database adapter. It demonstrates the complete user workflow without requiring a server:
+The application supports the complete user workflow:
 
 1. A patient selects one or more services and a date.
 2. The app totals the service durations and assigns the earliest available time that fits the full visit.
@@ -25,6 +25,10 @@ The implementation is a frontend prototype with a local database adapter. It dem
 | `@vitejs/plugin-react` | `^6.3.1` | JSX/Fast Refresh integration |
 | `tailwindcss` | `^4.3.5` | Utility-first CSS |
 | `@tailwindcss/vite` | `^4.3.5` | Tailwind integration for Vite |
+| Express | `^5.3.0` | Backend HTTP API |
+| Prisma | `^7.10.1` | PostgreSQL data access and migrations |
+| `jsonwebtoken` | `^9.0.3` | Staff bearer-token authentication |
+| `bcryptjs` | `^3.0.3` | Password hashing |
 
 ## 3. Runtime architecture
 
@@ -37,8 +41,10 @@ browser
   -> src/App.jsx
   -> PublicLayout or ProtectedRoute/AdminLayout
   -> feature page
-  -> service API module
-  -> localStorage database adapter
+  -> HTTP API client
+  -> Express route/controller/service
+  -> Prisma PostgreSQL adapter
+  -> PostgreSQL
 ```
 
 Vite serves `src/main.jsx`, which obtains `#root` from `index.html` and renders the application.
@@ -67,7 +73,7 @@ Displays clinic phone numbers, address, office hours, and a Google Maps search l
 
 Loads active services and allows selecting multiple services. It previews the earliest available time that fits their combined duration. On submission, the service layer rechecks availability, assigns the earliest unoccupied time, and navigates to the confirmation route.
 
-The appointment stores all selected IDs in `service_ids`; `service_id` remains the first selected service for compatibility with existing single-service records. The booked price stores the sum of selected service prices.
+The backend persists selected services in appointment-service rows. The frontend normalizer exposes `service_ids` and keeps `service_id` as the first selected service for page compatibility. The booked price is calculated from the saved service prices.
 
 ### Booking success
 
@@ -81,7 +87,7 @@ Looks up appointments by reference and normalized email. It can display appointm
 
 ### Login
 
-Calls `login(email, password)`, stores the returned account summary, and sends the user to `/admin`.
+Calls `login(email, password)`, stores the returned account summary and JWT, and sends the user to `/admin`.
 
 ### Dashboard
 
@@ -95,7 +101,7 @@ Displays:
 
 ### Appointment list
 
-Displays joined appointment records sorted with the newest date/time first. Supports patient/reference text search and status filtering.
+Displays joined appointment records in chronological order. Supports patient/reference text search and status filtering.
 
 ### Appointment detail
 
@@ -112,7 +118,7 @@ Creates and edits dental services and toggles active status.
 
 ### Users
 
-Lists staff accounts and activates or deactivates accounts. This screen is available only to the admin role.
+Lists accounts, creates staff/admin accounts, and activates or deactivates accounts. This screen is available only to the admin role.
 
 ## 6. Component responsibilities
 
@@ -130,21 +136,22 @@ Lists staff accounts and activates or deactivates accounts. This screen is avail
 
 ## 7. Service API
 
-`src/services/api.js` exports all public operations.
+`src/services/api.js` exports the frontend HTTP operations. `apiClient.js` applies the configured API base URL and JWT; `normalizers.js` adapts backend camelCase fields to the page-level snake_case shape.
 
 ### Appointment operations
 
-- `getSlots(date, serviceIds)` calculates available slots using the combined duration of selected services.
-- `createAppointment(form)` rechecks availability, assigns the earliest unoccupied slot, calculates the combined price, and creates a pending appointment and audit log.
-- `findAppointment(reference, email)` finds and joins one patient booking.
+- `getSlots(date, serviceIds)` gets available slots based on the combined duration and existing reservations.
+- `createAppointment(form)` rechecks availability and books the earliest available slot returned by the API.
+- `findAppointment(reference, email)` finds a patient booking.
+- `cancelAppointment(reference, email)` cancels only a matching pending/confirmed booking.
 - `getAppointments()` lists joined appointment records.
 - `getAppointment(id)` gets one joined appointment record.
 - `changeStatus(id, newStatus, userId, description)` validates transitions and writes history.
-- `rescheduleAppointment(id, date, startTime, userId)` validates a new available slot, updates the appointment schedule, and writes history.
+- `rescheduleAppointment(id, date, startTime)` validates availability and writes schedule/status history.
 
 ### Service operations
 
-- `getServices({ activeOnly })` lists all or only active services.
+- `getServices({ activeOnly })` lists active services publicly or all services for an administrator.
 - `saveService(service)` creates or updates a service.
 
 ### Payment operations
@@ -153,37 +160,24 @@ Lists staff accounts and activates or deactivates accounts. This screen is avail
 
 ### Feedback operations
 
-- `addFeedback(appointmentId, rating, comment)` adds a rating and comment.
+- `addFeedback(reference, email, rating, comment)` verifies booking ownership before adding a rating and comment.
 - `getFeedback()` returns feedback with appointment details.
 
 ### User operations
 
 - `login(email, password)` validates an active account.
 - `getUsers()` lists users without password fields.
-- `toggleUser(id)` activates or deactivates an account.
+- `createUser(user)` adds an administrator/staff account.
+- `toggleUser(id, currentStatus)` activates or deactivates an account.
 
 ### Dashboard operations
 
 - `getStats()` calculates dashboard totals.
+- `getUpcomingAppointments()` loads the upcoming appointment list.
 
-## 8. localStorage schema
+## 8. Backend data
 
-The full database is stored in JSON under `dental_db_v1`. Multi-service appointments include a `service_ids` array, while older appointments with only `service_id` are still loaded as a one-service booking:
-
-```text
-{
-  services: [],
-  users: [],
-  appointments: [],
-  appointment_logs: [],
-  payments: [],
-  feedback: []
-}
-```
-
-The session summary is stored under `dental_user`.
-
-The database is initialized when `dental_db_v1` is missing. When loading an existing database, the app also synchronizes the seeded demo accounts' email and password with the current seed while preserving their active/inactive status. Removing the key and refreshing restores all seed data.
+PostgreSQL is the source of truth. The Prisma models and migrations are in `backend/prisma/`. Browser storage holds only the signed-in user summary and JWT.
 
 ## 9. Data relationships
 
@@ -192,7 +186,7 @@ User
   └── changed_by ── AppointmentLog
 
 Service
-  └── selected in `Appointment.service_ids`
+  └── selected through an `AppointmentService` row
 
 Appointment
   ├── appointment_id ── AppointmentLog
@@ -200,9 +194,7 @@ Appointment
   └── appointment_id ── Feedback
 ```
 
-The local helper `attachDetails()` joins service, payments, feedback, and logs onto each appointment result.
-
-The available-slot calculation sums the selected service durations. On the chosen date, the earliest unoccupied slot that can fit the full combined duration is assigned automatically. The price total is calculated from the selected services and frozen when the appointment is created.
+The backend joins services, payments, feedback, and logs onto appointment responses. Availability sums selected service durations; booking and rescheduling re-check conflicts transactionally. Service prices are frozen in appointment-service rows at booking time.
 
 ## 10. Status model
 
@@ -215,7 +207,7 @@ confirmed -> no_show
 confirmed -> cancelled
 ```
 
-Patient cancellation uses the same `changeStatus` operation and creates an appointment log with a null staff actor.
+Patient cancellation requires the booking reference and matching email, and creates an appointment log with a null staff actor.
 
 ## 11. Error handling
 
@@ -267,18 +259,17 @@ The gallery list and labels are configured in `src/data/gallery.js`.
 3. Import it in the page that needs it.
 4. Keep async behavior and display/loading/error states consistent with existing pages.
 
-### Add a backend
+### Configure the backend
 
-Replace local `load()`/`save()` implementations with HTTP fetch or an SDK client. Keep table-specific operations and `api.js` exports stable while migrating to avoid changing every page.
+Copy `backend/.env.example` to `backend/.env`, set the PostgreSQL URL and strong JWT/bootstrap-admin secrets, then run:
 
-Recommended production additions:
+```bash
+cd backend
+npm ci
+npm run db:generate
+npm run db:migrate
+npm run db:seed
+npm run dev
+```
 
-- server-side authentication and password hashing
-- authorization middleware
-- a real relational database
-- transactional slot reservation
-- API validation and rate limiting
-- appointment reminders
-- audit logging
-- automated tests
-- environment-based API configuration
+In another terminal, run `npm ci` and `npm run dev` from the repository root. Vite proxies `/api` to `http://localhost:5000`; set `VITE_API_BASE_URL` and `CORS_ORIGIN` for deployment.
