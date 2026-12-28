@@ -1,0 +1,55 @@
+<mxfile host="app.diagrams.net" version="24.7.17">
+  <diagram id="dental-services-erd" name="Dental Services ERD">
+    <mxGraphModel dx="1100" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="users" value="&lt;b&gt;USERS&lt;/b&gt;&lt;br&gt;&lt;br&gt;PK id : bigint&lt;br&gt;name : string&lt;br&gt;email : unique&lt;br&gt;password : hashed&lt;br&gt;role : string&lt;br&gt;status : string&lt;br&gt;deleted_at : nullable" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="260" height="230" as="geometry"/>
+        </mxCell>
+        <mxCell id="services" value="&lt;b&gt;SERVICES&lt;/b&gt;&lt;br&gt;&lt;br&gt;PK id : bigint&lt;br&gt;name : string&lt;br&gt;price : decimal&lt;br&gt;duration_minutes : smallint&lt;br&gt;is_active : boolean&lt;br&gt;deleted_at : nullable" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="800" y="40" width="260" height="210" as="geometry"/>
+        </mxCell>
+        <mxCell id="appointments" value="&lt;b&gt;APPOINTMENTS&lt;/b&gt;&lt;br&gt;&lt;br&gt;PK id : bigint&lt;br&gt;booking_reference : unique&lt;br&gt;patient_name, email, phone&lt;br&gt;appointment_date : date&lt;br&gt;start_time, end_time : time&lt;br&gt;status : string&lt;br&gt;FK created_by : users.id nullable" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="390" y="350" width="320" height="250" as="geometry"/>
+        </mxCell>
+        <mxCell id="appointment_services" value="&lt;b&gt;APPOINTMENT_SERVICES&lt;/b&gt;&lt;br&gt;&lt;br&gt;PK, FK appointment_id&lt;br&gt;PK, FK service_id&lt;br&gt;service_price_at_booking : decimal&lt;br&gt;duration_minutes_at_booking : smallint" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="40" y="380" width="300" height="190" as="geometry"/>
+        </mxCell>
+        <mxCell id="appointment_logs" value="&lt;b&gt;APPOINTMENT_LOGS&lt;/b&gt;&lt;br&gt;&lt;br&gt;PK id : bigint&lt;br&gt;FK appointment_id : appointments.id&lt;br&gt;FK changed_by : users.id nullable&lt;br&gt;old_status, new_status&lt;br&gt;description : nullable" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="760" y="380" width="300" height="200" as="geometry"/>
+        </mxCell>
+        <mxCell id="payments" value="&lt;b&gt;PAYMENTS&lt;/b&gt;&lt;br&gt;&lt;br&gt;PK id : bigint&lt;br&gt;FK appointment_id : appointments.id&lt;br&gt;FK recorded_by : users.id&lt;br&gt;amount : decimal&lt;br&gt;payment_method, payment_status&lt;br&gt;paid_at : nullable" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="40" y="680" width="300" height="190" as="geometry"/>
+        </mxCell>
+        <mxCell id="feedback" value="&lt;b&gt;FEEDBACK&lt;/b&gt;&lt;br&gt;&lt;br&gt;PK id : bigint&lt;br&gt;FK appointment_id : unique&lt;br&gt;rating : 1–5&lt;br&gt;comment : nullable" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="760" y="680" width="300" height="160" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-appointments" value="creates (1 : many)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=ERone;startFill=0;endArrow=ERmany;endFill=0;" edge="1" parent="1" source="users" target="appointments">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="appointments-services" value="booked services (many : many)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=ERone;startFill=0;endArrow=ERmany;endFill=0;" edge="1" parent="1" source="appointments" target="appointment_services">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="services-pivot" value="included in (1 : many)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=ERone;startFill=0;endArrow=ERmany;endFill=0;" edge="1" parent="1" source="services" target="appointment_services">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="appointments-logs" value="has history (1 : many)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=ERone;startFill=0;endArrow=ERmany;endFill=0;" edge="1" parent="1" source="appointments" target="appointment_logs">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-logs" value="changes (1 : many)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=ERone;startFill=0;endArrow=ERmany;endFill=0;" edge="1" parent="1" source="users" target="appointment_logs">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="appointments-payments" value="has payments (1 : many)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=ERone;startFill=0;endArrow=ERmany;endFill=0;" edge="1" parent="1" source="appointments" target="payments">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-payments" value="records (1 : many)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=ERone;startFill=0;endArrow=ERmany;endFill=0;" edge="1" parent="1" source="users" target="payments">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="appointments-feedback" value="receives feedback (1 : 0..1)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=ERone;startFill=0;endArrow=ERzeroToOne;endFill=0;" edge="1" parent="1" source="appointments" target="feedback">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
